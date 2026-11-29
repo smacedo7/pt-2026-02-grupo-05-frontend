@@ -42,7 +42,7 @@ function BotaoSetaPaginacao({ direcao, desabilitado, aoClicar }: PropsSeta) {
       onClick={aoClicar}
       disabled={desabilitado}
       aria-label={anterior ? "Página anterior" : "Próxima página"}
-      className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-black transition-colors hover:text-[#6a38ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:text-black"
+      className="inline-flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full min-[390px]:w-10 text-black transition-colors hover:text-[#6a38ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:text-black"
     >
       <svg
         aria-hidden="true"
@@ -79,7 +79,7 @@ export default function PaginacaoLojas({
   return (
     <nav
       aria-label="Paginação de lojas"
-      className="mt-12 flex items-center justify-center gap-4 sm:gap-6"
+      className="mt-12 flex items-center justify-center gap-1 min-[390px]:gap-2 sm:gap-6"
     >
       <BotaoSetaPaginacao
         direcao="anterior"
@@ -87,14 +87,15 @@ export default function PaginacaoLojas({
         aoClicar={() => aoMudarPagina(Math.max(1, paginaAtual - 1))}
       />
 
-      <div className="flex items-center gap-3 sm:gap-5">
+      {/* No celular os itens ficam menores: 7 deles e as setas cabem em 320px. */}
+      <div className="flex items-center gap-0.5 min-[390px]:gap-1 sm:gap-5">
         {itens.map((item) => {
           if (typeof item !== "number") {
             return (
               <span
                 key={item}
                 aria-hidden="true"
-                className="select-none px-1 text-xl text-black/50 sm:text-2xl"
+                className="select-none text-base text-black/50 min-[390px]:px-0.5 min-[390px]:text-lg sm:px-1 sm:text-2xl"
               >
                 ...
               </span>
@@ -109,7 +110,7 @@ export default function PaginacaoLojas({
               onClick={() => aoMudarPagina(item)}
               aria-current={ativa ? "page" : undefined}
               aria-label={`Página ${item}`}
-              className={`inline-flex min-h-10 min-w-8 cursor-pointer items-center justify-center rounded px-1 text-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 sm:text-2xl ${
+              className={`inline-flex min-h-10 min-w-7 cursor-pointer items-center justify-center rounded px-0.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 min-[390px]:min-w-8 min-[390px]:text-lg sm:px-1 sm:text-2xl ${
                 ativa
                   ? "font-bold text-black"
                   : "font-normal text-black/60 hover:text-black"
