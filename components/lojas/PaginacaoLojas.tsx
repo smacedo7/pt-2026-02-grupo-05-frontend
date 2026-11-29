@@ -39,10 +39,12 @@ function BotaoSetaPaginacao({ direcao, desabilitado, aoClicar }: PropsSeta) {
   return (
     <button
       type="button"
-      onClick={aoClicar}
-      disabled={desabilitado}
+      // aria-disabled em vez de disabled: o botão que chega ao limite continua
+      // com o foco do teclado, que antes ia para o início da página.
+      onClick={desabilitado ? undefined : aoClicar}
+      aria-disabled={desabilitado}
       aria-label={anterior ? "Página anterior" : "Próxima página"}
-      className="inline-flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full min-[390px]:w-10 text-black transition-colors hover:text-[#6a38ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-30 disabled:hover:text-black"
+      className="inline-flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full min-[390px]:w-10 text-black transition-colors hover:text-[#6a38ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6a38ff] focus-visible:ring-offset-2 aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:text-black"
     >
       <svg
         aria-hidden="true"
