@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Navbar from "@/components/navbar/Navbar";
 import BarraBusca from "@/components/vitrine/BarraBusca";
 import type { EstadoListaCategorias } from "@/components/vitrine/categorias";
@@ -174,7 +175,11 @@ export default function LojasConteudo() {
   };
 
   const aoMudarPagina = (novaPagina: number) => {
-    setCatalogo((anterior) => ({ ...anterior, pagina: novaPagina }));
+    // Rola só depois de a nova página estar na tela: se ela for mais curta, o
+    // Safari interrompia a rolagem iniciada antes e parava no fim da lista.
+    flushSync(() => {
+      setCatalogo((anterior) => ({ ...anterior, pagina: novaPagina }));
+    });
     rolarParaLojas();
   };
 
