@@ -7,6 +7,7 @@ import type { EstadoListaCategorias } from "@/components/vitrine/categorias";
 import FaixaCategoriasLojas from "@/components/lojas/FaixaCategoriasLojas";
 import CardLoja, { CardLojaSkeleton } from "@/components/lojas/CardLoja";
 import MenuFiltrosLojas from "@/components/lojas/MenuFiltrosLojas";
+import PaginacaoLojas from "@/components/lojas/PaginacaoLojas";
 import {
   filtrarEOrdenarLojas,
   montarOpcoesCategoriasFiltro,
@@ -21,6 +22,21 @@ type EstadoLojas =
   | { status: "ok"; lojas: Loja[] }
   | { status: "erro"; mensagem: string };
 
+type EstadoCatalogoLojas = {
+  busca: string;
+  categoriaId: number | null;
+  ordenacao: OrdenacaoLojas;
+  pagina: number;
+};
+
+const ESTADO_INICIAL_CATALOGO: EstadoCatalogoLojas = {
+  busca: "",
+  categoriaId: null,
+  ordenacao: "nome-asc",
+  pagina: 1,
+};
+
+const LOJAS_POR_PAGINA = 15;
 const MENSAGEM_CONEXAO =
   "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 const MENSAGEM_ERRO_CATEGORIAS = "Não foi possível carregar as categorias.";
@@ -29,9 +45,9 @@ export default function LojasConteudo() {
   const buscaRef = useRef<HTMLInputElement>(null);
   const listaRef = useRef<HTMLElement>(null);
 
-  const [textoBusca, setTextoBusca] = useState("");
-  const [categoriaId, setCategoriaId] = useState<number | null>(null);
-  const [ordenacao, setOrdenacao] = useState<OrdenacaoLojas>("nome-asc");
+  const [catalogo, setCatalogo] = useState<EstadoCatalogoLojas>(
+    ESTADO_INICIAL_CATALOGO,
+  );
   const [tentativa, setTentativa] = useState(0);
 
   const [estadoLojas, setEstadoLojas] = useState<EstadoLojas>({
@@ -90,6 +106,7 @@ export default function LojasConteudo() {
   const tentarNovamente = () => {
     setEstadoLojas({ status: "carregando" });
     setEstadoCategorias({ status: "carregando" });
+    setCatalogo((anterior) => ({ ...anterior, pagina: 1 }));
     setTentativa((anterior) => anterior + 1);
   };
 
@@ -109,30 +126,56 @@ export default function LojasConteudo() {
   const lojasFiltradas = useMemo(() => {
     if (estadoLojas.status !== "ok") return [];
     return filtrarEOrdenarLojas(estadoLojas.lojas, categoriasApi, {
-      busca: textoBusca,
-      categoriaId,
-      ordenacao,
+      busca: catalogo.busca,
+      categoriaId: catalogo.categoriaId,
+      ordenacao: catalogo.ordenacao,
     });
-  }, [estadoLojas, categoriasApi, textoBusca, categoriaId, ordenacao]);
+  }, [
+    estadoLojas,
+    categoriasApi,
+    catalogo.busca,
+    catalogo.categoriaId,
+    catalogo.ordenacao,
+  ]);
+
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(lojasFiltradas.length / LOJAS_POR_PAGINA),
+  );
+  const paginaSegura = Math.min(catalogo.pagina, totalPaginas);
+
+  const lojasPaginadas = useMemo(() => {
+    const inicio = (paginaSegura - 1) * LOJAS_POR_PAGINA;
+    return lojasFiltradas.slice(inicio, inicio + LOJAS_POR_PAGINA);
+  }, [lojasFiltradas, paginaSegura]);
 
   const haFiltrosAtivos =
-    textoBusca.trim() !== "" ||
-    categoriaId !== null ||
-    ordenacao !== "nome-asc";
+    catalogo.busca.trim() !== "" ||
+    catalogo.categoriaId !== null ||
+    catalogo.ordenacao !== "nome-asc";
+
+  const atualizarFiltros = (
+    parcial: Partial<Omit<EstadoCatalogoLojas, "pagina">>,
+  ) => {
+    setCatalogo((anterior) => ({ ...anterior, ...parcial, pagina: 1 }));
+  };
 
   const limparFiltros = () => {
-    setTextoBusca("");
-    setCategoriaId(null);
-    setOrdenacao("nome-asc");
+    setCatalogo(ESTADO_INICIAL_CATALOGO);
   };
 
   const limparBusca = () => {
-    setTextoBusca("");
+    atualizarFiltros({ busca: "" });
     buscaRef.current?.focus();
   };
 
   const rolarParaLojas = () => {
     listaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const aoMudarPagina = (novaPagina: number) => {
+    setCatalogo((anterior) => ({ ...anterior, pagina: novaPagina }));
+    rolarParaLojas();
   };
 
   return (
@@ -151,8 +194,8 @@ export default function LojasConteudo() {
       >
         <div className="mx-auto max-w-7xl px-6">
           <BarraBusca
-            valor={textoBusca}
-            aoMudar={setTextoBusca}
+            valor={catalogo.busca}
+            aoMudar={(busca) => atualizarFiltros({ busca })}
             aoEnviar={rolarParaLojas}
             aoLimpar={limparBusca}
             inputRef={buscaRef}
@@ -170,14 +213,15 @@ export default function LojasConteudo() {
 
             <MenuFiltrosLojas
               opcoesCategorias={opcoesCategoriasFiltro}
-              categoriaId={categoriaId}
-              ordenacao={ordenacao}
-              aoMudarCategoria={setCategoriaId}
-              aoMudarOrdenacao={setOrdenacao}
-              aoLimparFiltros={() => {
-                setCategoriaId(null);
-                setOrdenacao("nome-asc");
-              }}
+              categoriaId={catalogo.categoriaId}
+              ordenacao={catalogo.ordenacao}
+              aoMudarCategoria={(categoriaId) =>
+                atualizarFiltros({ categoriaId })
+              }
+              aoMudarOrdenacao={(ordenacao) => atualizarFiltros({ ordenacao })}
+              aoLimparFiltros={() =>
+                atualizarFiltros({ categoriaId: null, ordenacao: "nome-asc" })
+              }
             />
           </div>
 
@@ -207,7 +251,7 @@ export default function LojasConteudo() {
                 Carregando lojas...
               </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {Array.from({ length: 10 }).map((_, indice) => (
+                {Array.from({ length: LOJAS_POR_PAGINA }).map((_, indice) => (
                   <CardLojaSkeleton key={`skeleton-loja-${indice}`} />
                 ))}
               </div>
@@ -270,19 +314,27 @@ export default function LojasConteudo() {
             )}
 
           {estadoLojas.status === "ok" && lojasFiltradas.length > 0 && (
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {lojasFiltradas.map((loja) => (
-                <li key={loja.id}>
-                  <CardLoja
-                    loja={loja}
-                    categoriaNome={
-                      loja.category?.name ??
-                      mapaCategoriasPorId.get(loja.categoryId)
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {lojasPaginadas.map((loja) => (
+                  <li key={loja.id}>
+                    <CardLoja
+                      loja={loja}
+                      categoriaNome={
+                        loja.category?.name ??
+                        mapaCategoriasPorId.get(loja.categoryId)
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              <PaginacaoLojas
+                paginaAtual={paginaSegura}
+                totalPaginas={totalPaginas}
+                aoMudarPagina={aoMudarPagina}
+              />
+            </>
           )}
         </div>
       </section>
